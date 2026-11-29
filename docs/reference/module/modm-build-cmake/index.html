@@ -12334,6 +12334,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../modm-ext-lwip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    :ext:lwip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../modm-ext-nanopb/" class="md-nav__link">
         
   
@@ -17524,6 +17552,8 @@ your IDE.</p>
 <ul>
 <li>option <code>MODM_DFU_DELAY=5</code> in seconds.</li>
 <li>option <code>MODM_DFU_SERIAL</code> as string, empty by default.</li>
+<li>option <code>MODM_DFU_CONFIG</code> as string, empty by default.</li>
+<li>option <code>MODM_DFU_ALT=0</code>.</li>
 </ul>
 <p>Writes the executable onto your target via Device Firmware Update (DFU) over
 USB with <code>dfu-util</code>. Some DFU devices require additional delay to re-enumerate,
@@ -17531,6 +17561,10 @@ which you can specify with <code>MODM_DFU_DELAY</code>.</p>
 <p>With several DFU devices connected, select one with <code>MODM_DFU_SERIAL</code>. A device
 that runs its firmware is detached into its bootloader first, which may report
 another serial number: give both as <code>{firmware},{bootloader}</code>.
+A device that offers its DFU interface in several configurations needs the
+configuration in use: <code>MODM_DFU_CONFIG=2</code>. It is detached into its bootloader first, then
+the download starts after the delay. A DFU interface
+with several alternate settings selects the memory with <code>MODM_DFU_ALT</code> (default 0).
 (* <em>only ARM Cortex-M targets</em>)</p>
 <h4 id="debug">debug<a class="headerlink" href="#debug" title="Permanent link">&para;</a></h4>
 <ul>

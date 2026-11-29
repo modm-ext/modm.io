@@ -12005,6 +12005,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../modm-ext-lwip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    :ext:lwip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../modm-ext-nanopb/" class="md-nav__link">
         
   
@@ -12323,6 +12351,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#dfu-runtime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DFU Runtime
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#partial-customization" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12354,6 +12393,17 @@
     <span class="md-ellipsis">
       
         Host classes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network-classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network classes
       
     </span>
   </a>
@@ -17070,6 +17120,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#dfu-runtime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DFU Runtime
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#partial-customization" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -17101,6 +17162,17 @@
     <span class="md-ellipsis">
       
         Host classes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network-classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network classes
       
     </span>
   </a>
@@ -17252,7 +17324,8 @@ list option:</p>
 <li><code>device.midi</code>: MIDI device.</li>
 <li><code>device.vendor</code>: WebUSB device. Windows binds the WinUSB driver to these
   interfaces via the Microsoft OS 2.0 descriptors, which requires <code>bcdUSB = 0x0210</code>.</li>
-<li><code>device.dfu_rt</code>: DFU runtime.</li>
+<li><code>device.dfu_rt</code>: DFU runtime, see below.</li>
+<li><code>device.ncm</code> or <code>device.ecm_rndis</code>: USB network adapter, see Network classes.</li>
 </ul>
 <p>Note that you can add multiple devices at the same time, as long as there are
 enough endpoints and USB RAM available:</p>
@@ -17263,6 +17336,25 @@ enough endpoints and USB RAM available:</p>
 </code></pre></div>
 <p>modm will generate the USB descriptors automatically for the set of device
 classes you've chosen. You can then implement your app via TinyUSB callbacks.</p>
+<h3 id="dfu-runtime">DFU Runtime<a class="headerlink" href="#dfu-runtime" title="Permanent link">&para;</a></h3>
+<p><code>device.dfu_rt</code> adds a DFU runtime interface, which only uses the control
+endpoint, so it can be added to any other classes. On a DFU_DETACH request,
+TinyUSB calls <code>tud_dfu_runtime_reboot_to_dfu_cb()</code>, in which the application
+restarts in a DFU bootloader. On STM32, <code>modm:platform:sysboot</code> starts the
+system bootloader. Delay the reboot with a <code>modm::Timeout</code> from
+<code>modm:processing:timer</code>, so that TinyUSB can answer the request first:</p>
+<div class="highlight"><pre><span></span><code><span class="n">modm</span><span class="o">::</span><span class="n">Timeout</span><span class="w"> </span><span class="n">dfu_timeout</span><span class="p">;</span>
+<span class="c1">// Invoked on DFU_DETACH</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">tud_dfu_runtime_reboot_to_dfu_cb</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">dfu_timeout</span><span class="p">.</span><span class="n">restart</span><span class="p">(</span><span class="mi">100</span><span class="n">ms</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// in the main loop, next to tud_task()</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dfu_timeout</span><span class="p">.</span><span class="n">execute</span><span class="p">())</span><span class="w"> </span><span class="n">SystemBootloader</span><span class="o">::</span><span class="n">reboot</span><span class="p">();</span>
+</code></pre></div>
+<p>List <code>device.dfu_rt</code> first, so that it is interface 0, which <code>dfu-util</code> looks
+for in <code>scons program-dfu</code> and <code>make program-dfu</code>. They detach the running
+firmware into the bootloader and download the new one. With <code>device.ecm_rndis</code>
+the DFU interface is part of both configurations, so add <code>config=2</code>. See the
+<code>examples/ext/usb_dfu</code> and <code>examples/ext/usb_network</code> examples.</p>
 <h3 id="partial-customization">Partial Customization<a class="headerlink" href="#partial-customization" title="Permanent link">&para;</a></h3>
 <p>You can overwrite or add configurations via a <code>&lt;tusb_config_local.h&gt;</code> file,
 which will be included at the very <em>beginning</em> of the modm-generated
@@ -17323,6 +17415,26 @@ one instance (e.g. <code>CFG_TUH_MSC=1</code>), which you can override in the
 <span class="nt">&lt;module&gt;</span>modm:ext:tinyusb:host:midi2<span class="nt">&lt;/module&gt;</span>
 <span class="nt">&lt;module&gt;</span>modm:ext:tinyusb:host:msc<span class="nt">&lt;/module&gt;</span>
 </code></pre></div>
+<h2 id="network-classes">Network classes<a class="headerlink" href="#network-classes" title="Permanent link">&para;</a></h2>
+<p>The CDC-NCM (<code>device.ncm</code>) and CDC-ECM/RNDIS (<code>device.ecm_rndis</code>) classes make
+the device a USB network adapter. Only one of them can be used.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;option</span><span class="w"> </span><span class="na">name=</span><span class="s">"modm:ext:tinyusb:config"</span><span class="nt">&gt;</span>device.ncm<span class="nt">&lt;/option&gt;</span>
+</code></pre></div>
+<ul>
+<li>CDC-NCM: macOS, iOS, Linux and Windows with its UsbNcm driver.</li>
+<li>CDC-ECM: macOS and Linux, RNDIS: Windows and Linux. <code>device.ecm_rndis</code> offers
+  them as two configurations, both with the other classes of the list:
+  Windows takes the first (RNDIS), macOS selects the CDC-ECM one itself.</li>
+</ul>
+<p>The host side MAC address <code>tud_network_mac_address</code> is derived from the device
+serial number on startup, unless the application defines its own. Note that
+the RP2040 has no unique ID, so all of them get the same address.</p>
+<p>With <code>modm:ext:lwip</code>, TinyUSB's DHCP and DNS servers are also available as
+<code>&lt;class/net/dhserver.h&gt;</code> and <code>&lt;class/net/dnserver.h&gt;</code>. lwIP must accept DHCP
+requests from 0.0.0.0, so add this to your <code>&lt;lwipopts_local.h&gt;</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#define LWIP_IP_ACCEPT_UDP_PORT(port) ((port) == PP_NTOHS(67))</span>
+</code></pre></div>
+<p>See the <code>examples/ext/usb_network</code> example for the lwIP network interface.</p>
 <h2 id="debugging-tinyusb">Debugging TinyUSB<a class="headerlink" href="#debugging-tinyusb" title="Permanent link">&para;</a></h2>
 <p>Since we've made it so easy to add multiple device classes, it's also easy to
 run out of endpoints or RAM. Therefore we reroute TinyUSBs assertions to
@@ -17347,11 +17459,13 @@ the output will be forwarded to <code>MODM_LOG_DEBUG</code>.</p>
 <h4 id="config">config<a class="headerlink" href="#config" title="Permanent link">&para;</a></h4>
 <p>Endpoint Configuration</p>
 <p>Default: <code>[]</code><br />
-Inputs: <code>[device.cdc, device.dfu_rt, device.midi, device.msc, device.vendor]</code><br />
+Inputs: <code>[device.cdc, device.dfu_rt, device.ecm_rndis, device.midi, device.msc, device.ncm, device.vendor]</code><br />
 Input Dependency: <code>device.cdc -&gt; modm:ext:tinyusb:device:cdc</code><br />
 Input Dependency: <code>device.dfu_rt -&gt; modm:ext:tinyusb:device:dfu_rt</code><br />
+Input Dependency: <code>device.ecm_rndis -&gt; modm:ext:tinyusb:device:ecm_rndis</code><br />
 Input Dependency: <code>device.midi -&gt; modm:ext:tinyusb:device:midi</code><br />
 Input Dependency: <code>device.msc -&gt; modm:ext:tinyusb:device:msc</code><br />
+Input Dependency: <code>device.ncm -&gt; modm:ext:tinyusb:device:ncm</code><br />
 Input Dependency: <code>device.vendor -&gt; modm:ext:tinyusb:device:vendor</code>  </p>
 <h4 id="max-speed">max-speed<a class="headerlink" href="#max-speed" title="Permanent link">&para;</a></h4>
 <p>Maximum HS port speed</p>
@@ -17362,16 +17476,16 @@ Inputs: <code>[full, high]</code>  </p>
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<p><svg class="deps" width="889pt" height="180pt"
- viewBox="0.00 0.00 889.00 180.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<p><svg class="deps" width="1089pt" height="180pt"
+ viewBox="0.00 0.00 1089.00 180.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph deps" transform="scale(1 1) rotate(0) translate(4 176)">
 <title>modm:ext:tinyusb</title>
 <g id="node1" class="node">
 <title>modm_ext_tinyusb</title>
-<polygon fill="lightgrey" stroke="black" stroke-width="2" points="501.5,-53 431.5,-53 431.5,0 501.5,0 501.5,-53"/>
-<text text-anchor="middle" x="466.5" y="-37.8" font-family="Times,serif" font-size="14.00">modm:</text>
-<text text-anchor="middle" x="466.5" y="-22.8" font-family="Times,serif" font-size="14.00">ext:</text>
-<text text-anchor="middle" x="466.5" y="-7.8" font-family="Times,serif" font-size="14.00">tinyusb</text>
+<polygon fill="lightgrey" stroke="black" stroke-width="2" points="601.5,-53 531.5,-53 531.5,0 601.5,0 601.5,-53"/>
+<text text-anchor="middle" x="566.5" y="-37.8" font-family="Times,serif" font-size="14.00">modm:</text>
+<text text-anchor="middle" x="566.5" y="-22.8" font-family="Times,serif" font-size="14.00">ext:</text>
+<text text-anchor="middle" x="566.5" y="-7.8" font-family="Times,serif" font-size="14.00">tinyusb</text>
 </g>
 <g id="node2" class="node">
 <title>modm_architecture_atomic</title>
@@ -17382,8 +17496,8 @@ Inputs: <code>[full, high]</code>  </p>
 </g>
 <g id="edge1" class="edge">
 <title>modm_ext_tinyusb&#45;&gt;modm_architecture_atomic</title>
-<path fill="none" stroke="black" d="M431.34,-29.12C366.98,-33.06 226.79,-46.25 117.5,-89 110.76,-91.64 103.97,-95.04 97.47,-98.76"/>
-<polygon fill="black" stroke="black" points="95.57,-95.81 88.82,-103.98 99.19,-101.81 95.57,-95.81"/>
+<path fill="none" stroke="black" d="M531.48,-27.22C454.22,-27.69 264.38,-34.76 117.5,-89 110.62,-91.54 103.72,-94.92 97.14,-98.66"/>
+<polygon fill="black" stroke="black" points="95.15,-95.77 88.39,-103.92 98.76,-101.77 95.15,-95.77"/>
 </g>
 <g id="node3" class="node">
 <title>modm_architecture_interrupt</title>
@@ -17394,8 +17508,8 @@ Inputs: <code>[full, high]</code>  </p>
 </g>
 <g id="edge2" class="edge">
 <title>modm_ext_tinyusb&#45;&gt;modm_architecture_interrupt</title>
-<path fill="none" stroke="black" d="M431.15,-33.87C386.38,-42.69 307.47,-60.82 244.5,-89 238.28,-91.78 231.97,-95.12 225.86,-98.68"/>
-<polygon fill="black" stroke="black" points="223.83,-95.82 217.09,-104 227.46,-101.8 223.83,-95.82"/>
+<path fill="none" stroke="black" d="M531.44,-29.81C470.94,-34.75 343.86,-49.31 244.5,-89 238.01,-91.59 231.47,-94.88 225.18,-98.46"/>
+<polygon fill="black" stroke="black" points="222.96,-95.71 216.19,-103.86 226.56,-101.71 222.96,-95.71"/>
 </g>
 <g id="node4" class="node">
 <title>modm_ext_cmsis_device</title>
@@ -17407,8 +17521,8 @@ Inputs: <code>[full, high]</code>  </p>
 </g>
 <g id="edge3" class="edge">
 <title>modm_ext_tinyusb&#45;&gt;modm_ext_cmsis_device</title>
-<path fill="none" stroke="black" d="M431.31,-39.3C402.34,-49.9 360.9,-67.15 328.5,-89 327.87,-89.42 327.24,-89.86 326.61,-90.3"/>
-<polygon fill="black" stroke="black" points="324.36,-87.62 318.57,-96.5 328.63,-93.17 324.36,-87.62"/>
+<path fill="none" stroke="black" d="M531.33,-30.92C482.96,-36.84 394.42,-52.12 328.5,-89 327.69,-89.45 326.88,-89.93 326.08,-90.42"/>
+<polygon fill="black" stroke="black" points="323.89,-87.67 317.7,-96.27 327.9,-93.42 323.89,-87.67"/>
 </g>
 <g id="node5" class="node">
 <title>modm_ext_tinyusb_device_cdc</title>
@@ -17421,8 +17535,8 @@ Inputs: <code>[full, high]</code>  </p>
 </g>
 <g id="edge4" class="edge">
 <title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_cdc</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M443.28,-53.24C435.64,-61.71 426.87,-71.43 418.21,-81.04"/>
-<polygon fill="black" stroke="black" points="415.41,-78.91 411.32,-88.68 420.61,-83.6 415.41,-78.91"/>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M531.32,-38.7C500.74,-49.27 455.91,-66.78 420.5,-89 420.31,-89.12 420.13,-89.23 419.94,-89.35"/>
+<polygon fill="black" stroke="black" points="417.87,-86.53 411.63,-95.09 421.85,-92.29 417.87,-86.53"/>
 </g>
 <g id="node6" class="node">
 <title>modm_ext_tinyusb_device_dfu_rt</title>
@@ -17435,62 +17549,90 @@ Inputs: <code>[full, high]</code>  </p>
 </g>
 <g id="edge5" class="edge">
 <title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_dfu_rt</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M466.5,-53.24C466.5,-60.96 466.5,-69.71 466.5,-78.47"/>
-<polygon fill="black" stroke="black" points="463,-78.68 466.5,-88.68 470,-78.68 463,-78.68"/>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M541.27,-53.24C532.05,-62.64 521.34,-73.57 510.94,-84.17"/>
+<polygon fill="black" stroke="black" points="508.33,-81.84 503.83,-91.43 513.33,-86.74 508.33,-81.84"/>
 </g>
 <g id="node7" class="node">
-<title>modm_ext_tinyusb_device_midi</title>
-<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="595.5,-172 521.5,-172 521.5,-89 595.5,-89 595.5,-172"/>
-<text text-anchor="middle" x="558.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
-<text text-anchor="middle" x="558.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
-<text text-anchor="middle" x="558.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
-<text text-anchor="middle" x="558.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
-<text text-anchor="middle" x="558.5" y="-96.8" font-family="Times,serif" font-size="14.00">midi</text>
+<title>modm_ext_tinyusb_device_ecm_rndis</title>
+<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="611,-172 522,-172 522,-89 611,-89 611,-172"/>
+<text text-anchor="middle" x="566.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
+<text text-anchor="middle" x="566.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
+<text text-anchor="middle" x="566.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
+<text text-anchor="middle" x="566.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
+<text text-anchor="middle" x="566.5" y="-96.8" font-family="Times,serif" font-size="14.00">ecm_rndis</text>
 </g>
 <g id="edge6" class="edge">
-<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_midi</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M489.72,-53.24C497.36,-61.71 506.13,-71.43 514.79,-81.04"/>
-<polygon fill="black" stroke="black" points="512.39,-83.6 521.68,-88.68 517.59,-78.91 512.39,-83.6"/>
+<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_ecm_rndis</title>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M566.5,-53.24C566.5,-60.96 566.5,-69.71 566.5,-78.47"/>
+<polygon fill="black" stroke="black" points="563,-78.68 566.5,-88.68 570,-78.68 563,-78.68"/>
 </g>
 <g id="node8" class="node">
-<title>modm_ext_tinyusb_device_msc</title>
-<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="687.5,-172 613.5,-172 613.5,-89 687.5,-89 687.5,-172"/>
-<text text-anchor="middle" x="650.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
-<text text-anchor="middle" x="650.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
-<text text-anchor="middle" x="650.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
-<text text-anchor="middle" x="650.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
-<text text-anchor="middle" x="650.5" y="-96.8" font-family="Times,serif" font-size="14.00">msc</text>
+<title>modm_ext_tinyusb_device_midi</title>
+<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="703.5,-172 629.5,-172 629.5,-89 703.5,-89 703.5,-172"/>
+<text text-anchor="middle" x="666.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
+<text text-anchor="middle" x="666.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
+<text text-anchor="middle" x="666.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
+<text text-anchor="middle" x="666.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
+<text text-anchor="middle" x="666.5" y="-96.8" font-family="Times,serif" font-size="14.00">midi</text>
 </g>
 <g id="edge7" class="edge">
-<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_msc</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M501.72,-39.8C530.53,-50.64 571.72,-67.96 604.5,-89 604.68,-89.12 604.87,-89.24 605.05,-89.36"/>
-<polygon fill="black" stroke="black" points="603.13,-92.28 613.32,-95.16 607.15,-86.55 603.13,-92.28"/>
+<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_midi</title>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M591.73,-53.24C600.95,-62.64 611.66,-73.57 622.06,-84.17"/>
+<polygon fill="black" stroke="black" points="619.67,-86.74 629.17,-91.43 624.67,-81.84 619.67,-86.74"/>
 </g>
 <g id="node9" class="node">
-<title>modm_ext_tinyusb_device_vendor</title>
-<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="779.5,-172 705.5,-172 705.5,-89 779.5,-89 779.5,-172"/>
-<text text-anchor="middle" x="742.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
-<text text-anchor="middle" x="742.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
-<text text-anchor="middle" x="742.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
-<text text-anchor="middle" x="742.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
-<text text-anchor="middle" x="742.5" y="-96.8" font-family="Times,serif" font-size="14.00">vendor</text>
+<title>modm_ext_tinyusb_device_msc</title>
+<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="795.5,-172 721.5,-172 721.5,-89 795.5,-89 795.5,-172"/>
+<text text-anchor="middle" x="758.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
+<text text-anchor="middle" x="758.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
+<text text-anchor="middle" x="758.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
+<text text-anchor="middle" x="758.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
+<text text-anchor="middle" x="758.5" y="-96.8" font-family="Times,serif" font-size="14.00">msc</text>
 </g>
 <g id="edge8" class="edge">
-<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_vendor</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M501.85,-31.82C548.67,-38.65 632.73,-54.86 696.5,-89 696.59,-89.05 696.69,-89.1 696.78,-89.15"/>
-<polygon fill="black" stroke="black" points="695.02,-92.18 705.37,-94.43 698.68,-86.21 695.02,-92.18"/>
+<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_msc</title>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M601.68,-38.7C632.26,-49.27 677.09,-66.78 712.5,-89 712.69,-89.12 712.87,-89.23 713.06,-89.35"/>
+<polygon fill="black" stroke="black" points="711.15,-92.29 721.37,-95.09 715.13,-86.53 711.15,-92.29"/>
 </g>
 <g id="node10" class="node">
-<title>modm_platform_usb</title>
-<polygon fill="lightgrey" stroke="black" points="881,-157 798,-157 798,-104 881,-104 881,-157"/>
-<text text-anchor="middle" x="839.5" y="-141.8" font-family="Times,serif" font-size="14.00">modm:</text>
-<text text-anchor="middle" x="839.5" y="-126.8" font-family="Times,serif" font-size="14.00">platform:</text>
-<text text-anchor="middle" x="839.5" y="-111.8" font-family="Times,serif" font-size="14.00">usb</text>
+<title>modm_ext_tinyusb_device_ncm</title>
+<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="887.5,-172 813.5,-172 813.5,-89 887.5,-89 887.5,-172"/>
+<text text-anchor="middle" x="850.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
+<text text-anchor="middle" x="850.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
+<text text-anchor="middle" x="850.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
+<text text-anchor="middle" x="850.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
+<text text-anchor="middle" x="850.5" y="-96.8" font-family="Times,serif" font-size="14.00">ncm</text>
 </g>
 <g id="edge9" class="edge">
+<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_ncm</title>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M601.85,-31.4C650.03,-37.86 737.95,-53.72 804.5,-89 804.59,-89.05 804.69,-89.1 804.78,-89.15"/>
+<polygon fill="black" stroke="black" points="803.03,-92.18 813.39,-94.4 806.67,-86.21 803.03,-92.18"/>
+</g>
+<g id="node11" class="node">
+<title>modm_ext_tinyusb_device_vendor</title>
+<polygon fill="lightgrey" stroke="black" stroke-dasharray="5,2" points="979.5,-172 905.5,-172 905.5,-89 979.5,-89 979.5,-172"/>
+<text text-anchor="middle" x="942.5" y="-156.8" font-family="Times,serif" font-size="14.00">modm:</text>
+<text text-anchor="middle" x="942.5" y="-141.8" font-family="Times,serif" font-size="14.00">ext:</text>
+<text text-anchor="middle" x="942.5" y="-126.8" font-family="Times,serif" font-size="14.00">tinyusb:</text>
+<text text-anchor="middle" x="942.5" y="-111.8" font-family="Times,serif" font-size="14.00">device:</text>
+<text text-anchor="middle" x="942.5" y="-96.8" font-family="Times,serif" font-size="14.00">vendor</text>
+</g>
+<g id="edge10" class="edge">
+<title>modm_ext_tinyusb&#45;&gt;modm_ext_tinyusb_device_vendor</title>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M601.63,-28.01C664.09,-30.19 797.21,-40.66 896.5,-89 896.59,-89.05 896.69,-89.09 896.78,-89.14"/>
+<polygon fill="black" stroke="black" points="894.82,-92.05 905.23,-93.98 898.3,-85.97 894.82,-92.05"/>
+</g>
+<g id="node12" class="node">
+<title>modm_platform_usb</title>
+<polygon fill="lightgrey" stroke="black" points="1081,-157 998,-157 998,-104 1081,-104 1081,-157"/>
+<text text-anchor="middle" x="1039.5" y="-141.8" font-family="Times,serif" font-size="14.00">modm:</text>
+<text text-anchor="middle" x="1039.5" y="-126.8" font-family="Times,serif" font-size="14.00">platform:</text>
+<text text-anchor="middle" x="1039.5" y="-111.8" font-family="Times,serif" font-size="14.00">usb</text>
+</g>
+<g id="edge11" class="edge">
 <title>modm_ext_tinyusb&#45;&gt;modm_platform_usb</title>
-<path fill="none" stroke="black" d="M501.51,-28.75C562.49,-32.08 690.98,-44.28 788.5,-89 793.83,-91.45 799.1,-94.56 804.11,-97.98"/>
-<polygon fill="black" stroke="black" points="802.12,-100.86 812.26,-103.95 806.26,-95.22 802.12,-100.86"/>
+<path fill="none" stroke="black" d="M601.51,-26.58C675.99,-25.88 854.27,-30.99 988.5,-89 993.95,-91.36 999.31,-94.45 1004.39,-97.88"/>
+<polygon fill="black" stroke="black" points="1002.5,-100.83 1012.64,-103.9 1006.63,-95.18 1002.5,-100.83"/>
 </g>
 </g>
 </svg></p>
