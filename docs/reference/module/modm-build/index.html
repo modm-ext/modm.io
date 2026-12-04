@@ -7626,6 +7626,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#dronecan-dsdl-code-generator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DroneCAN DSDL Code Generator
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -12778,6 +12789,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../modm-ext-dronecan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    :ext:dronecan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../modm-ext-eigen/" class="md-nav__link">
         
   
@@ -12954,6 +12993,34 @@
     
   
     :ext:freertos:tcp:lan8720a
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modm-ext-libcanard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    :ext:libcanard
   
 
     
@@ -18230,6 +18297,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#dronecan-dsdl-code-generator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DroneCAN DSDL Code Generator
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -19289,6 +19367,27 @@ to a on-device bootloader.</p>
 <span class="w">    </span>--range<span class="w"> </span>0x20000000:0x20042000:NO_CONTENTS
 </code></pre></div>
 <p>(* <em>only ARM Cortex-M targets</em>)</p>
+<h3 id="dronecan-dsdl-code-generator">DroneCAN DSDL Code Generator<a class="headerlink" href="#dronecan-dsdl-code-generator" title="Permanent link">&para;</a></h3>
+<p>Generates header-only C serialization code for the DroneCAN (UAVCAN v0) data
+types. It parses the DSDL with pydronecan and renders the code with jinja2:
+<code>pip install dronecan jinja2</code>. The generated code packs the bits with
+<code>canardEncodeScalar()</code>/<code>canardDecodeScalar()</code> of the DroneCAN fork of
+libcanard, which the <code>modm:ext:dronecan</code> module provides as <code>&lt;dronecan/canard.h&gt;</code>.</p>
+<p>Every type gets a header named after its full name, e.g.
+<code>uavcan.protocol.NodeStatus.h</code> with <code>struct uavcan_protocol_NodeStatus</code>,
+<code>uavcan_protocol_NodeStatus_encode(msg, buffer)</code> returning the payload length,
+and <code>uavcan_protocol_NodeStatus_decode(transfer, msg)</code> returning true if the
+payload is invalid. Services get a <code>_req.h</code> and <code>_res.h</code> header with the
+<code>...Request</code> and <code>...Response</code> structs, and a header with both. In C++, the
+headers also specialize <code>modm::dronecan::Type&lt;T&gt;</code>.</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>modm_tools.dronecan_dsdl<span class="w"> </span>-O<span class="w"> </span>generated/dronecan<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--build<span class="w"> </span>uavcan.protocol.NodeStatus<span class="w"> </span>--build<span class="w"> </span>uavcan.protocol.GetNodeInfo<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>modm/ext/dronecan/dsdl/uavcan
+</code></pre></div>
+<p>Without <code>--build</code> all types are generated, otherwise only these types and their
+dependencies. <code>--list</code> only prints the files that would be written, separated
+by <code>;</code>, for build systems that need to know the outputs in advance.
+Unchanged files are not written again.</p>
 <h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <h4 id="avrdudebaudrate">avrdude.baudrate<a class="headerlink" href="#avrdudebaudrate" title="Permanent link">&para;</a></h4>
 <p>AvrDude programmer baudrate</p>

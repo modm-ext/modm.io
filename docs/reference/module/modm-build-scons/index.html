@@ -7863,6 +7863,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dronecan-dsdl-generator-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DroneCAN DSDL Generator Tool
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xpcc-generator-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12407,6 +12418,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../modm-ext-dronecan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    :ext:dronecan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../modm-ext-eigen/" class="md-nav__link">
         
   
@@ -12583,6 +12622,34 @@
     
   
     :ext:freertos:tcp:lan8720a
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modm-ext-libcanard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    :ext:libcanard
   
 
     
@@ -17984,6 +18051,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dronecan-dsdl-generator-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DroneCAN DSDL Generator Tool
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xpcc-generator-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -18678,6 +18756,21 @@ generated files when it becomes necessary:</p>
 <span class="p">)</span>
 </code></pre></div>
 <p>The generated files are available as a top-level <code>#include &lt;protofile.pb.hpp&gt;</code>.</p>
+<h2 id="dronecan-dsdl-generator-tool">DroneCAN DSDL Generator Tool<a class="headerlink" href="#dronecan-dsdl-generator-tool" title="Permanent link">&para;</a></h2>
+<p>The <code>modm:ext:dronecan</code> module translates the DroneCAN DSDL namespaces of the
+<code>modm:ext:dronecan:namespaces</code> and <code>modm:ext:dronecan:sources</code> options into C headers
+with the <code>modm_tools.dronecan_dsdl</code> generator, which parses the DSDL with
+pydronecan and renders the code with jinja2 (<code>pip install dronecan jinja2</code>).
+The SCons wrapper tool asks the generator for the files it writes, so that they
+are updated when the DSDL files change:</p>
+<div class="highlight"><pre><span></span><code><span class="n">env</span><span class="o">.</span><span class="n">DronecanDsdl</span><span class="p">(</span>
+    <span class="n">namespaces</span><span class="o">=</span><span class="p">[</span><span class="s2">"modm/ext/dronecan/dsdl/uavcan"</span><span class="p">],</span>
+    <span class="n">types</span><span class="o">=</span><span class="p">[</span><span class="s2">"uavcan.protocol.NodeStatus"</span><span class="p">],</span>
+    <span class="n">path</span><span class="o">=</span><span class="n">options</span><span class="p">[</span><span class="s2">":ext:dronecan:path"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>The generated headers are available as <code>#include &lt;uavcan.protocol.NodeStatus.h&gt;</code>.
+pydronecan and jinja2 must be installed in the Python interpreter of SCons.</p>
 <h2 id="xpcc-generator-tool">XPCC Generator Tool<a class="headerlink" href="#xpcc-generator-tool" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Deprecated</p>

@@ -1605,6 +1605,10 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
+         <loc>https://modm.dev/reference/module/modm-ext-dronecan/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
          <loc>https://modm.dev/reference/module/modm-ext-eigen/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
@@ -1630,6 +1634,10 @@
     </url>
     <url>
          <loc>https://modm.dev/reference/module/modm-ext-freertos/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://modm.dev/reference/module/modm-ext-libcanard/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
